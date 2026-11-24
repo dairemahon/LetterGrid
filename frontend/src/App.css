@@ -1,42 +1,46 @@
-#root {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  text-align: center;
-}
+#root { min-height: 100vh; }
 
-.logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: filter 300ms;
-}
-.logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
-}
-.logo.react:hover {
-  filter: drop-shadow(0 0 2em #61dafbaa);
-}
-
-@keyframes logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  a:nth-of-type(2) .logo {
-    animation: logo-spin infinite 20s linear;
-  }
-}
-
-.card {
-  padding: 2em;
-}
-
-.read-the-docs {
-  color: #888;
-}
+.app-shell { width: min(100% - 40px, 760px); margin: 0 auto; padding: 38px 0 24px; }
+.site-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--line); padding-bottom: 22px; }
+.eyebrow, .section-label { margin: 0 0 7px; color: var(--muted); font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+h1, h2, p { margin-top: 0; }
+h1 { margin-bottom: 0; font-family: Georgia, serif; font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 400; letter-spacing: .01em; }
+h2 { max-width: 390px; margin-bottom: 28px; font-family: Georgia, serif; font-size: clamp(1.7rem, 4vw, 2.45rem); font-weight: 400; line-height: 1.08; }
+.text-button { border: 0; border-bottom: 1px solid var(--ink); padding: 5px 0; color: var(--ink); background: transparent; cursor: pointer; font-size: .82rem; font-weight: 700; }
+.text-button:hover, .text-button:focus-visible { color: var(--accent); border-color: var(--accent); }
+.play-column { width: min(100%, 560px); margin: 62px auto 0; }
+.welcome-panel { border-top: 3px solid var(--ink); padding-top: 24px; }
+.length-options { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 24px; }
+.length-option { display: grid; gap: 5px; border: 1px solid var(--line); border-radius: 2px; padding: 13px 8px; color: var(--ink); background: rgba(255,255,255,.25); cursor: pointer; text-align: left; }
+.length-option strong { font-family: Georgia, serif; font-size: 1.55rem; font-weight: 400; }
+.length-option span { color: var(--muted); font-size: .67rem; text-transform: uppercase; }
+.length-option:hover, .length-option.selected { border-color: var(--accent); background: #fbf8f2; }
+.length-option.selected strong { color: var(--accent); }
+.primary-button { border: 1px solid var(--accent); border-radius: 2px; padding: 13px 20px; color: #fffaf3; background: var(--accent); cursor: pointer; font-size: .8rem; font-weight: 700; letter-spacing: .03em; }
+.primary-button:hover, .primary-button:focus-visible { background: #963d30; }
+.primary-button:disabled { opacity: .6; cursor: wait; }
+.small-button { margin-top: 17px; padding: 10px 15px; }
+.game-meta { display: flex; justify-content: space-between; align-items: end; margin-bottom: 18px; }
+.attempts { margin: 0; color: var(--muted); font-size: .83rem; }
+.attempts strong { color: var(--ink); font-family: Georgia, serif; font-size: 1.35rem; font-weight: 400; }
+.status-chip { border: 1px solid var(--line); border-radius: 99px; padding: 6px 10px; color: var(--muted); font-size: .66rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.status-chip.won { border-color: var(--correct); color: var(--correct); }.status-chip.lost { border-color: var(--accent); color: var(--accent); }
+.board { display: grid; gap: 7px; width: min(100%, 390px); margin: 0 auto 34px; }
+.board-row { display: grid; grid-template-columns: repeat(var(--columns), 1fr); gap: 7px; }
+.board-5 .board-row { --columns: 5; }.board-6 .board-row { --columns: 6; }.board-7 .board-row { --columns: 7; }.board-8 .board-row { --columns: 8; }
+.tile { display: grid; aspect-ratio: 1; place-items: center; border: 1px solid var(--line); color: var(--ink); background: rgba(255,255,255,.2); font-family: Georgia, serif; font-size: clamp(1.2rem, 5vw, 1.8rem); font-weight: 700; text-transform: uppercase; }
+.tile.filled:not(.correct):not(.present):not(.absent) { border-color: var(--ink); }
+.tile.correct, .tile.present, .tile.absent { border-color: transparent; color: #fffaf3; animation: reveal .25s ease both; }
+.tile.correct { background: var(--correct); }.tile.present { background: var(--present); }.tile.absent { background: var(--absent); }
+.keyboard { display: grid; gap: 7px; }.keyboard-row { display: flex; justify-content: center; gap: 5px; }
+.keyboard-key { min-width: 31px; height: 45px; border: 1px solid var(--line); border-radius: 2px; padding: 0 4px; color: var(--ink); background: #e8e3da; cursor: pointer; font-size: .8rem; font-weight: 700; text-transform: uppercase; }
+.keyboard-key:hover:not(:disabled), .keyboard-key:focus-visible { border-color: var(--accent); }
+.keyboard-key.correct, .keyboard-key.present, .keyboard-key.absent { border-color: transparent; color: #fffaf3; }.keyboard-key.correct { background: var(--correct); }.keyboard-key.present { background: var(--present); }.keyboard-key.absent { background: var(--absent); }
+.wide-key { min-width: 58px; font-size: .62rem; text-transform: none; }.keyboard-key:disabled { cursor: default; opacity: .72; }
+.error-message { margin: 15px 0 0; color: #a3372c; font-size: .8rem; font-weight: 700; }.visible-error { text-align: center; }
+.outcome { margin: 0 auto 28px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 18px 0; text-align: center; }.outcome strong { font-family: Georgia, serif; font-size: 1.35rem; font-weight: 400; }.outcome p:not(.section-label) { margin: 8px 0 0; color: var(--muted); font-size: .82rem; }
+.site-footer { margin-top: 70px; color: var(--muted); font-size: .7rem; text-align: center; }.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+:focus-visible { outline: 3px solid #d27b50; outline-offset: 3px; }
+@keyframes reveal { from { transform: scale(.94); opacity: .4; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; scroll-behavior: auto !important; } }
+@media (max-width: 520px) { .app-shell { width: min(100% - 24px, 430px); padding-top: 24px; }.play-column { margin-top: 40px; }.keyboard-key { min-width: 27px; height: 43px; }.wide-key { min-width: 48px; }.board { gap: 5px; margin-bottom: 26px; }.board-row { gap: 5px; } }
