@@ -7,13 +7,14 @@ rules from presentation-specific colors.
 
 
 from datetime import datetime
-from enum import StrEnum
+from enum import Enum
+from typing import Optional
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictInt, StrictStr
 
 
-class GameStatus(StrEnum):
+class GameStatus(str, Enum):
     """Allowed lifecycle states for a game."""
 
     IN_PROGRESS = "in_progress"
@@ -21,7 +22,7 @@ class GameStatus(StrEnum):
     LOST = "lost"
 
 
-class Feedback(StrEnum):
+class Feedback(str, Enum):
     """Stable per-letter scoring vocabulary returned to clients."""
 
     CORRECT = "correct"
@@ -32,13 +33,13 @@ class Feedback(StrEnum):
 class CreateGameRequest(BaseModel):
     """Payload for creating a game with a five-to-eight-letter target."""
 
-    word_length: int = Field(ge=5, le=8)
+    word_length: StrictInt = Field(ge=5, le=8)
 
 
 class GuessRequest(BaseModel):
     """Payload for submitting one candidate word to an existing game."""
 
-    guess: str = Field(min_length=1)
+    guess: StrictStr = Field(min_length=1)
 
 
 class GuessResponse(BaseModel):
@@ -62,4 +63,4 @@ class GameResponse(BaseModel):
     guesses: list[GuessResponse]
     created_at: datetime
     updated_at: datetime
-    answer: str | None = None
+    answer: Optional[str] = None
