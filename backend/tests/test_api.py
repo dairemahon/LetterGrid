@@ -85,6 +85,9 @@ def test_invalid_guesses_return_actionable_errors(client: TestClient) -> None:
         assert response.status_code == 422
         assert response.json()["detail"]["code"] == code
 
+    accepted = client.post(f"/games/{game_id}/guesses", json={"guess": "audio"})
+    assert accepted.status_code == 200
+
 
 def test_duplicate_scoring_obeys_answer_counts() -> None:
     """Exact matches consume copies before remaining letters become present."""

@@ -21,10 +21,34 @@ ANSWER_WORDS: Mapping[int, frozenset[str]] = {
 GUESS_WORDS: Mapping[int, frozenset[str]] = {
     length: frozenset(words)
     for length, words in {
-        5: ANSWER_WORDS[5] | {"adore", "arise", "charm", "heart", "share"},
-        6: ANSWER_WORDS[6] | {"animal", "friend", "market", "orange", "search"},
-        7: ANSWER_WORDS[7] | {"another", "because", "evening", "morning", "teacher"},
-        8: ANSWER_WORDS[8] | {"anything", "complete", "favorite", "remember", "together"},
+        # Guess lists are broader than answer lists so ordinary valid words
+        # can be used for deduction without becoming eligible target words.
+        5: ANSWER_WORDS[5]
+        | {
+            "adore", "arise", "audio", "charm", "check", "chess", "cloud",
+            "heart", "house", "light", "music", "peace", "quick", "share",
+            "short", "smile", "sound", "stone", "table", "track", "water",
+            "world", "write",
+        },
+        6: ANSWER_WORDS[6]
+        | {
+            "animal", "answer", "bright", "change", "choice", "friend",
+            "health", "market", "memory", "number", "orange",
+            "people", "search", "should", "simple", "spring", "strong",
+            "summer", "travel", "wonder",
+        },
+        7: ANSWER_WORDS[7]
+        | {
+            "another", "because", "between", "evening", "example", "morning",
+            "nothing", "present", "problem", "teacher", "thought", "through",
+            "together", "welcome", "without",
+        },
+        8: ANSWER_WORDS[8]
+        | {
+            "anything", "complete", "everyone", "favorite", "question",
+            "remember", "shoulder", "straight", "together", "tomorrow",
+            "triangle", "whatever",
+        },
     }.items()
 }
 
