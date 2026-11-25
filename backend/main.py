@@ -6,10 +6,13 @@ active-answer secrecy boundary consistently.
 """
 
 import logging
+from contextlib import asynccontextmanager
+from typing import AsyncIterator
 from uuid import UUID
 
-from fastapi import FastAPI, HTTPException, Path
+from fastapi import FastAPI, HTTPException, Path, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from config import settings
 from database import check_database, initialize_database
@@ -25,7 +28,23 @@ from schemas import CreateGameRequest, GameResponse, GuessRequest
 logging.basicConfig(level=settings.log_level)
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Letter Grid API", version="1.0.0")
+game_service = GameService()
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Initialize storage before serving requests and fail fast on errors."""
+
+    try:
+        initialize_database()
+        check_database()
+    except Exception:
+        logger.exception("Database initialization failed")
+        raise
+    yield
+
+
+app = FastAPI(title="Letter Grid API", version="1.0.0", lifespan=lifespan)
 game_service = GameService()
 
 # Configure CORS
@@ -38,16 +57,25 @@ app.add_middleware(
 )
 
 
-@app.on_event("startup")
-def startup() -> None:
-    """Initialize storage and fail fast when the configured datastore is unusable."""
+@app.exception_handler(Exception)
+async def unexpected_error_handler(request: Request, error: Exception) -> JSONResponse:
+    """Log unexpected diagnostics privately and return a safe generic response."""
 
-    try:
-        initialize_database()
-        check_database()
-    except Exception:
-        logger.exception("Database initialization failed")
-        raise
+    logger.error(
+        "Unexpected API failure for %s %s",
+        request.method,
+        request.url.path,
+        exc_info=(type(error), error, error.__traceback__),
+    )
+    return JSONResponse(
+        status_code=500,
+        content={
+            "detail": {
+                "code": "internal_error",
+                "message": "An unexpected server error occurred.",
+            }
+        },
+    )
 
 
 @app.get("/")

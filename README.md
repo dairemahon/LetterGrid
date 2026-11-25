@@ -1,73 +1,34 @@
-# Wordle Full Stack Assessment
+# Letter Grid
 
-## Background
+Letter Grid is a locally run Wordle-style game with a FastAPI backend and React/Vite client. Each game is independent, supports a target length of 5–8 letters, and allows one more guess than its word length.
 
-Wordle is a simple game in which you have to guess a five-letter word. You get six guesses, learning a little more information with each guess, and eventually narrow your guesses down to find the answer.
+## Requirements
 
-You can play an online version of Wordle [here](https://www.nytimes.com/games/wordle/index.html).
+- Docker Desktop with Docker Compose, for the backend container workflow.
+- Node.js 20 or newer and npm, for the frontend.
+- Python 3.9 or newer and pip, if running the backend outside Docker.
 
-## Rules
+## Run with Docker Compose
 
-1. Letters that are in the answer and in the right place turn green.
-2. Letters that are in the answer but in the wrong place turn yellow.
-3. Letters that are not in the answer turn gray.
-4. Answers are never plural.
-5. Letters can appear more than once. So if your guess includes two of one letter, they may both turn yellow, both turn green, or one could be yellow and the other green.
-6. Each guess must be a valid word in Wordle's dictionary. You can't guess ABCDE, for instance.
-7. You do not have to include correct letters in subsequent guesses.
-8. You have six guesses to solve the Wordle.
+From the repository root:
 
-## Goal
-
-Your goal is to design and build a full stack Wordle application with both a REST API backend and a React frontend.
-
-In our version of Wordle, there are 2 key differences from the original:
-
-1. **Multiple Games**: The user can create and play as many games as they want.
-2. **Configurable Word Length**: The user can configure the number of letters in the target word to be anywhere between 5 to 8 letters, but they will always only have N+1 turns to guess the word. For instance, traditional Wordle involves guessing a five-letter word over six turns, but in our version, the user can pick 7 as the number of letters and get 8 turns to guess the word.
-
-### Backend Requirements
-
-- Build a REST API that supports:
-  - Creating a new game (with configurable word length 5-8)
-  - Submitting guesses and receiving feedback (green/yellow/gray for each letter)
-  - Retrieving game state
-  - Validating that guesses are real words
-- Use appropriate data storage for game state
-
-### Frontend Requirements
-
-- Build a React UI that allows users to:
-  - Start a new game with a selected word length (5-8 letters)
-  - Enter guesses via an on-screen keyboard or physical keyboard
-  - See feedback for each guess (green/yellow/gray letters)
-  - View their guess history for the current game
-  - See when they've won or lost
-
-**Use of AI is allowed and encouraged for this assessment.**
-
----
-
-## Getting Started
-
-This repository includes boilerplate code to help you get started quickly.
-
-### Project Structure
-
-```
-wordle-starter/
-├── frontend/           # React application (Vite)
-├── backend/            # FastAPI application
-│   ├── main.py
-│   ├── requirements.txt
-│   └── Dockerfile
-├── docker-compose.yml
-└── README.md
+```bash
+docker compose up --build
 ```
 
-### Frontend
+The API listens at `http://localhost:8000`; interactive OpenAPI docs are at `http://localhost:8000/docs`. Compose checks `/health`, which verifies both API liveness and datastore reachability.
 
-The frontend is a React application built with Vite. It is pre-configured with CORS support to communicate with the backend.
+Stop the service with:
+
+```bash
+docker compose down
+```
+
+The named `wordle-data` volume keeps SQLite state when the backend container is recreated. `docker compose down -v` deletes that persistent data and should only be used when intentionally resetting saved games.
+
+## Run the Frontend
+
+In another terminal:
 
 ```bash
 cd frontend
@@ -75,66 +36,65 @@ npm install
 npm run dev
 ```
 
-The frontend will be available at `http://localhost:5173`.
-
-**Key files to modify:**
-- `frontend/src/App.jsx` - Main application component, start building your UI here
-- `frontend/src/App.css` - Application styles
-- Add new components in `frontend/src/components/` as needed
-
-### Backend
-
-The backend is a FastAPI application with CORS already configured for the frontend. Run it using Docker Compose:
+Open `http://localhost:5173`. The frontend uses `http://localhost:8000` by default. To point it at another API URL:
 
 ```bash
-docker compose up --build
+VITE_API_URL=https://api.example.test npm run dev
 ```
 
-This will build and start the backend container with hot-reloading enabled. The API will be available at `http://localhost:8000`.
-
-To run in detached mode (background):
+## Run the Backend Without Docker
 
 ```bash
-docker compose up -d --build
+cd backend
+python3 -m pip install -r requirements.txt
+python3 -m uvicorn main:app --reload --port 8000
 ```
 
-To stop the container:
+The default database path is `data/wordle.db` relative to the backend working directory. The API creates the parent directory and initializes its schema at startup.
+
+## Tests and Checks
+
+Backend tests use isolated temporary SQLite databases:
 
 ```bash
-docker compose down
+cd backend
+pytest
 ```
 
-API documentation is automatically available at `http://localhost:8000/docs`.
+Frontend tests, lint, and production build:
 
-**Key files to modify:**
-- `backend/main.py` - Add your API endpoints here
-- `backend/requirements.txt` - Add any additional Python dependencies
+```bash
+cd frontend
+npm test -- --run
+npm run lint
+npm run build
+```
 
-### Development Workflow
+A lightweight manual end-to-end smoke check:
 
-1. Start the backend with `docker compose up --build`
-2. Start the frontend with `cd frontend && npm install && npm run dev`
-3. Build your API endpoints in `backend/main.py`
-4. Build your UI in the `frontend/src/` directory
-5. The frontend is configured to make requests to `http://localhost:8000`
-
-## Word List
-
-Accepted guesses are loaded from `backend/data/english_words_alpha.txt`, a
-vendored copy of the `dwyl/english-words` `words_alpha.txt` source. The source
-contains broad English vocabulary and is distributed under the Unlicense. The
-application filters it to alphabetic words of lengths 5 through 8 at startup,
-so guesses remain offline and deterministic. The target-answer pool remains a
-separate curated list of singular words rather than using every dictionary
-entry as a possible answer.
-
-## Manual End-to-End Smoke Check
-
-1. Start the backend with `docker compose up --build` and the frontend with
-  `cd frontend && npm run dev`.
+1. Start the backend with `docker compose up --build` and the frontend with `cd frontend && npm run dev`.
 2. Open `http://localhost:5173`, select a word length, and start a grid.
-3. Enter a dictionary word using the physical or on-screen keyboard and submit
-  it. Confirm the guess row and keyboard colors reflect API feedback.
-4. Continue until a win or loss. Confirm completed games reject further input
-  and a lost game reveals the API-provided answer.
+3. Enter and submit a dictionary word using either keyboard. Confirm feedback appears in the row and on-screen keyboard.
+4. Continue until the game is won or lost. Confirm further input is rejected and a loss reveals the answer.
 
+## API
+
+- `GET /health`: confirms the API can query its datastore.
+- `POST /games` with `{"word_length": 5}`: creates a game; lengths 5–8 are accepted.
+- `GET /games/{game_id}`: returns public state and ordered guess history.
+- `POST /games/{game_id}/guesses` with `{"guess": "crane"}`: validates and scores a guess.
+
+Game state includes `max_turns`, `used_turns`, `remaining_turns`, `status`, and per-letter feedback (`correct`, `present`, `absent`). Each N-letter game has N+1 turns. Active games never expose their answer; the answer is included only after a win or loss. Invalid guesses return actionable `422` errors, unknown IDs return `404`, and submissions after completion return `409`.
+
+## Word List and Game Rules
+
+Accepted guesses are loaded from `backend/data/english_words_alpha.txt`, a vendored copy of `dwyl/english-words` `words_alpha.txt`, distributed under the Unlicense. The application filters it to alphabetic ASCII entries of lengths 5–8, so the game does not need a third-party service or network access at runtime. This is a broad word list, not a claim that one file represents every English word or every dictionary convention.
+
+Possible answers use a separate small, curated list of singular words. A valid guess may be plural or otherwise absent from the answer pool. Feedback is computed in two passes: exact-position matches consume answer-letter counts first, then unmatched copies can be marked present only while counts remain. This ensures duplicate letters are never over-scored. Players are not required to reuse previously revealed letters.
+
+## Configuration
+
+- `DATABASE_PATH`: SQLite file path; default `data/wordle.db` (Compose sets `/app/data/wordle.db`).
+- `ALLOWED_ORIGINS`: comma-separated allowed browser origins; default `http://localhost:5173`.
+- `LOG_LEVEL`: Python logging level; default `INFO`.
+- `VITE_API_URL`: frontend API base URL; default `http://localhost:8000`.

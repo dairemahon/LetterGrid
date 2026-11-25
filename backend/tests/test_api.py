@@ -30,7 +30,7 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClie
         "game_service",
         GameService(answer_selector=lambda length: answers[length]),
     )
-    with TestClient(main.app) as test_client:
+    with TestClient(main.app, raise_server_exceptions=False) as test_client:
         yield test_client
 
 
@@ -150,3 +150,22 @@ def test_unknown_game_and_health_are_handled(client: TestClient) -> None:
     assert client.get("/health").json() == {"status": "healthy", "database": "ready"}
     missing = client.get(f"/games/{uuid4()}")
     assert missing.status_code == 404
+
+
+def test_unexpected_error_is_logged_but_not_exposed(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Unexpected diagnostics may contain secrets, so responses stay generic."""
+
+    def fail_with_sensitive_detail(_word_length: int) -> dict:
+        raise RuntimeError("unexpected failure involving answer crane")
+
+    monkeypatch.setattr(main.game_service, "create_game", fail_with_sensitive_detail)
+    response = client.post("/games", json={"word_length": 5})
+
+    assert response.status_code == 500
+    assert response.json() == {
+        "detail": {
+            "code": "internal_error",
+            "message": "An unexpected server error occurred.",
+        }
+    }
+    assert "crane" not in response.text
