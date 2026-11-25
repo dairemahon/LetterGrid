@@ -73,6 +73,7 @@ describe('Letter Grid gameplay client', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: /start a new grid/i }))
     await screen.findByLabelText('5 by 6 letter board')
+    expect(screen.getAllByLabelText('empty')).toHaveLength(30)
 
     for (const letter of initial.guesses.length ? [] : ['c', 'r', 'a', 'n', 'e']) {
       fireEvent.click(screen.getByRole('button', { name: `${letter} key` }))
@@ -110,5 +111,37 @@ describe('Letter Grid gameplay client', () => {
 
     expect(await screen.findByText('CRANE', { selector: 'b' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /play another/i })).toBeInTheDocument()
+  })
+
+  it('keeps the strongest keyboard feedback found across all guesses', async () => {
+    const game = makeGame({
+      used_turns: 2,
+      remaining_turns: 4,
+      guesses: [
+        { turn_number: 1, guess: 'cigar', feedback: ['absent', 'absent', 'absent', 'absent', 'absent'] },
+        { turn_number: 2, guess: 'crane', feedback: ['correct', 'present', 'absent', 'absent', 'absent'] },
+      ],
+    })
+    createGame.mockResolvedValue(game)
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: /start a new grid/i }))
+    await screen.findByRole('button', { name: /c key, correct/i })
+
+    expect(screen.getByRole('button', { name: /c key, correct/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /r key, present/i })).toBeInTheDocument()
+  })
+
+  it('preserves the typed guess when the API rejects it', async () => {
+    resolveGame()
+    submitGuess.mockRejectedValue(new Error('Guess is not in the game dictionary'))
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: /start a new grid/i }))
+    await screen.findByLabelText('5 by 6 letter board')
+    for (const letter of ['c', 'r', 'a', 'n', 'e']) fireEvent.keyDown(window, { key: letter })
+    fireEvent.keyDown(window, { key: 'Enter' })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/not in the game dictionary/i)
+    expect(screen.getAllByLabelText(/, current/)).toHaveLength(5)
+    expect(submitGuess).toHaveBeenCalledTimes(1)
   })
 })
