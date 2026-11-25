@@ -15,6 +15,7 @@ import database
 import main
 from game_service import GameService, score_guess
 from schemas import Feedback
+from wordlist import GUESS_WORDS
 
 
 @pytest.fixture()
@@ -87,6 +88,13 @@ def test_invalid_guesses_return_actionable_errors(client: TestClient) -> None:
 
     accepted = client.post(f"/games/{game_id}/guesses", json={"guess": "audio"})
     assert accepted.status_code == 200
+
+
+def test_vendored_dictionary_provides_broad_length_specific_guess_sets() -> None:
+    """The accepted dictionary contains many offline words per game length."""
+
+    assert all(len(GUESS_WORDS[length]) > 1000 for length in (5, 6, 7, 8))
+    assert "audio" in GUESS_WORDS[5]
 
 
 def test_duplicate_scoring_obeys_answer_counts() -> None:

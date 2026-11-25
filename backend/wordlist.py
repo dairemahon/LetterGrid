@@ -7,6 +7,10 @@ service or third-party API.
 """
 
 from collections.abc import Mapping
+from pathlib import Path
+
+
+WORD_SOURCE = Path(__file__).parent / "data" / "english_words_alpha.txt"
 
 
 # The compact lists are version-controlled so tests and local gameplay remain
@@ -18,39 +22,24 @@ ANSWER_WORDS: Mapping[int, frozenset[str]] = {
     8: frozenset({"building", "calendar", "elephant", "mountain", "pipeline", "sunlight"}),
 }
 
-GUESS_WORDS: Mapping[int, frozenset[str]] = {
-    length: frozenset(words)
-    for length, words in {
-        # Guess lists are broader than answer lists so ordinary valid words
-        # can be used for deduction without becoming eligible target words.
-        5: ANSWER_WORDS[5]
-        | {
-            "adore", "arise", "audio", "charm", "check", "chess", "cloud",
-            "heart", "house", "light", "music", "peace", "quick", "share",
-            "short", "smile", "sound", "stone", "table", "track", "water",
-            "world", "write",
-        },
-        6: ANSWER_WORDS[6]
-        | {
-            "animal", "answer", "bright", "change", "choice", "friend",
-            "health", "market", "memory", "number", "orange",
-            "people", "search", "should", "simple", "spring", "strong",
-            "summer", "travel", "wonder",
-        },
-        7: ANSWER_WORDS[7]
-        | {
-            "another", "because", "between", "evening", "example", "morning",
-            "nothing", "present", "problem", "teacher", "thought", "through",
-            "together", "welcome", "without",
-        },
-        8: ANSWER_WORDS[8]
-        | {
-            "anything", "complete", "everyone", "favorite", "question",
-            "remember", "shoulder", "straight", "together", "tomorrow",
-            "triangle", "whatever",
-        },
-    }.items()
-}
+def _load_guess_words() -> Mapping[int, frozenset[str]]:
+    """Load every alphabetic source word of a playable length for guesses."""
+
+    if not WORD_SOURCE.exists():
+        raise RuntimeError(f"Word list is missing: {WORD_SOURCE}")
+
+    words_by_length = {length: set() for length in range(5, 9)}
+    with WORD_SOURCE.open(encoding="utf-8") as source:
+        for raw_word in source:
+            word = raw_word.strip().lower()
+            if word.isascii() and word.isalpha() and len(word) in words_by_length:
+                words_by_length[len(word)].add(word)
+    return {length: frozenset(words) for length, words in words_by_length.items()}
+
+
+# The broad dictionary is for guesses; curated answers remain separate so
+# plurals, names, and obscure entries do not become random target words.
+GUESS_WORDS: Mapping[int, frozenset[str]] = _load_guess_words()
 
 
 def answer_words_for(length: int) -> frozenset[str]:

@@ -118,3 +118,13 @@ API documentation is automatically available at `http://localhost:8000/docs`.
 4. Build your UI in the `frontend/src/` directory
 5. The frontend is configured to make requests to `http://localhost:8000`
 
+## Word List
+
+Accepted guesses are loaded from `backend/data/english_words_alpha.txt`, a
+vendored copy of the `dwyl/english-words` `words_alpha.txt` source. The source
+contains broad English vocabulary and is distributed under the Unlicense. The
+application filters it to alphabetic words of lengths 5 through 8 at startup,
+so guesses remain offline and deterministic. The target-answer pool remains a
+separate curated list of singular words rather than using every dictionary
+entry as a possible answer.
+
