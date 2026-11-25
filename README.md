@@ -128,3 +128,13 @@ so guesses remain offline and deterministic. The target-answer pool remains a
 separate curated list of singular words rather than using every dictionary
 entry as a possible answer.
 
+## Manual End-to-End Smoke Check
+
+1. Start the backend with `docker compose up --build` and the frontend with
+  `cd frontend && npm run dev`.
+2. Open `http://localhost:5173`, select a word length, and start a grid.
+3. Enter a dictionary word using the physical or on-screen keyboard and submit
+  it. Confirm the guess row and keyboard colors reflect API feedback.
+4. Continue until a win or loss. Confirm completed games reject further input
+  and a lost game reveals the API-provided answer.
+

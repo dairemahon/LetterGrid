@@ -163,7 +163,7 @@ function App() {
 function Board({ game, activeGuess }) {
   const rows = Array.from({ length: game.max_turns }, (_, index) => game.guesses[index])
   return <div className={`board board-${game.word_length}`} aria-label={`${game.word_length} by ${game.max_turns} letter board`}>
-    {rows.map((row, rowIndex) => <div className="board-row" key={row?.turn_number || rowIndex}>{Array.from({ length: game.word_length }, (_, columnIndex) => { const letter = row?.guess[columnIndex] || (!row && rowIndex === game.used_turns ? activeGuess[columnIndex] : ''); const state = row?.feedback[columnIndex] || ''; return <div className={`tile ${state} ${letter ? 'filled' : ''}`} key={columnIndex} aria-label={letter ? `${letter}, ${state || 'current'}` : 'empty'}>{letter?.toUpperCase()}</div> })}</div>)}
+    {rows.map((row, rowIndex) => <div className="board-row" key={row ? `turn-${row.turn_number}` : `empty-${rowIndex}`}>{Array.from({ length: game.word_length }, (_, columnIndex) => { const letter = row?.guess[columnIndex] || (!row && rowIndex === game.used_turns ? activeGuess[columnIndex] : ''); const state = row?.feedback[columnIndex] || ''; return <div className={`tile ${state} ${letter ? 'filled' : ''}`} key={columnIndex} aria-label={letter ? `${letter}, ${state || 'current'}` : 'empty'}>{letter?.toUpperCase()}</div> })}</div>)}
   </div>
 }
 
