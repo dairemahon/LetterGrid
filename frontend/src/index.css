@@ -1,20 +1,29 @@
 :root {
   font-family: "Avenir Next", Avenir, "Helvetica Neue", sans-serif;
-  color: #1d2421;
-  background: #f5f1e9;
+  color: #fff8f3;
+  background: #480711;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   --paper: #f5f1e9;
-  --ink: #1d2421;
-  --muted: #6d746e;
-  --line: #d7d2c8;
-  --accent: #b64e3c;
-  --correct: #46745c;
-  --present: #c49336;
-  --absent: #717774;
+  --ink: #fff8f3;
+  --muted: #d7bfc1;
+  --line: rgba(255, 112, 78, .38);
+  --accent: #ff704e;
+  --correct: #a7e2bb;
+  --present: #480711;
+  --absent: #d7d9dc;
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; min-height: 100vh; }
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background-color: #480711;
+  background-image:
+    linear-gradient(rgba(255, 112, 78, .035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 112, 78, .035) 1px, transparent 1px);
+  background-size: 46px 46px;
+}
 button { font: inherit; }
