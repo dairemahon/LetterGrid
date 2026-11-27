@@ -42,6 +42,8 @@ describe('Letter Grid gameplay client', () => {
     expect(createGame).toHaveBeenCalledWith(8, expect.any(AbortSignal))
     expect(screen.getByLabelText('8 by 9 letter board')).toBeInTheDocument()
     expect(screen.getAllByRole('generic', { name: 'empty' })).toHaveLength(72)
+    expect(getComputedStyle(screen.getByLabelText('On-screen keyboard')).position).toBe('static')
+    expect(getComputedStyle(screen.getAllByRole('generic', { name: 'empty' })[0]).aspectRatio).toBe('1 / 1')
     expect(game.word_length).toBe(8)
   })
 

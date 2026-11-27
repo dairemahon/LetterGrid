@@ -132,7 +132,7 @@ function App() {
         <div><p className="eyebrow">A small daily ritual</p><h1>Letter Grid</h1></div>
         {game && <button className="text-button" type="button" onClick={handleNewGame}>New grid</button>}
       </header>
-      <section className="play-column" aria-label="Letter Grid game">
+      <section className={`play-column ${game ? 'has-game' : ''}`} aria-label="Letter Grid game">
         {!game ? (
           <section className="welcome-panel" aria-labelledby="welcome-title">
             <p className="section-label">Set the grid</p>
