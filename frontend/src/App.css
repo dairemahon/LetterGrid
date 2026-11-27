@@ -32,11 +32,11 @@ h2 { max-width: 390px; margin-bottom: 28px; font-family: Georgia, serif; font-si
 .tile.filled:not(.correct):not(.present):not(.absent) { border-color: var(--accent); background: rgba(255,112,78,.1); }
 .tile.correct, .tile.present, .tile.absent { border-color: transparent; color: #fffaf3; animation: reveal .25s ease both; }
 .tile.correct { background: var(--correct); }.tile.present { background: var(--present); }.tile.absent { background: var(--absent); }
-.tile.present { border: 2px solid var(--accent); color: #ffd166; }
+.tile.present { color: #fffaf3; }
 .keyboard { display: grid; gap: 7px; }.keyboard-row { display: flex; justify-content: center; gap: 5px; }
 .keyboard-key { min-width: 31px; height: 45px; border: 1px solid var(--line); border-radius: 2px; padding: 0 4px; color: var(--ink); background: #64232c; cursor: pointer; font-size: .8rem; font-weight: 700; text-transform: uppercase; }
 .keyboard-key:hover:not(:disabled), .keyboard-key:focus-visible { border-color: var(--accent); }
-.keyboard-key.correct, .keyboard-key.present, .keyboard-key.absent { border-color: transparent; color: #fffaf3; }.keyboard-key.correct { background: var(--correct); }.keyboard-key.present { border: 2px solid var(--accent); color: #ffd166; background: var(--present); }.keyboard-key.absent { background: var(--absent); }
+.keyboard-key.correct, .keyboard-key.present, .keyboard-key.absent { border-color: transparent; color: #fffaf3; }.keyboard-key.correct { background: var(--correct); }.keyboard-key.present { color: #fffaf3; background: var(--present); }.keyboard-key.absent { background: var(--absent); }
 .wide-key { min-width: 58px; font-size: .62rem; text-transform: none; }.keyboard-key:disabled { cursor: default; opacity: .72; }
 .error-message { margin: 15px 0 0; color: #ff9b88; font-size: .8rem; font-weight: 700; }.visible-error { text-align: center; }
 .outcome { margin: 0 auto 28px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 18px 0; text-align: center; }.outcome strong { font-family: Georgia, serif; font-size: 1.35rem; font-weight: 400; }.outcome p:not(.section-label) { margin: 8px 0 0; color: var(--muted); font-size: .82rem; }
