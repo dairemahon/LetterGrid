@@ -39,6 +39,10 @@ class InvalidGuessError(GameError):
         self.code = code
 
 
+class AnswerPoolExhaustedError(GameError):
+    """Raised when no unused target words remain for the requested length."""
+
+
 def utc_now() -> str:
     """Return an explicit UTC timestamp suitable for SQLite text storage."""
 
@@ -84,16 +88,7 @@ class GameService:
         self,
         answer_selector: Optional[Callable[[int], str]] = None,
     ) -> None:
-        self.answer_selector = answer_selector or self._random_answer
-
-    @staticmethod
-    def _random_answer(word_length: int) -> str:
-        """Select an eligible answer without exposing it through the API."""
-
-        words = tuple(answer_words_for(word_length))
-        if not words:
-            raise ValueError(f"No answer words configured for length {word_length}")
-        return random.choice(words)
+        self.answer_selector = answer_selector
 
     @staticmethod
     def _max_turns(word_length: int) -> int:
@@ -102,15 +97,37 @@ class GameService:
         return word_length + 1
 
     def create_game(self, word_length: int) -> dict:
-        """Create and persist a new independent game of the requested length."""
-
-        answer = normalize_guess(self.answer_selector(word_length))
-        if len(answer) != word_length or not answer.isalpha():
-            raise ValueError("Configured answer does not match the requested length")
+        """Create a game with a never-before-used answer, atomically."""
 
         game_id = uuid4()
         timestamp = utc_now()
         with connect() as connection:
+            # Serialize answer allocation so concurrent game creations cannot
+            # select the same last unused word.
+            connection.execute("BEGIN IMMEDIATE")
+            eligible_answers = answer_words_for(word_length)
+            used_answers = {
+                row["answer"]
+                for row in connection.execute("SELECT answer FROM used_answers")
+            }
+            available_answers = sorted(eligible_answers - used_answers)
+            if not available_answers:
+                raise AnswerPoolExhaustedError(
+                    f"No unused answer words remain for length {word_length}"
+                )
+
+            answer = (
+                normalize_guess(self.answer_selector(word_length))
+                if self.answer_selector is not None
+                else random.choice(available_answers)
+            )
+            if answer not in available_answers:
+                raise AnswerPoolExhaustedError(
+                    "The selected answer has already been used"
+                )
+            if len(answer) != word_length or not answer.isalpha() or not answer.isascii():
+                raise ValueError("Configured answer does not match the requested length")
+
             connection.execute(
                 """
                 INSERT INTO games (id, word_length, answer, status, created_at, updated_at)
@@ -124,6 +141,10 @@ class GameService:
                     timestamp,
                     timestamp,
                 ),
+            )
+            connection.execute(
+                "INSERT INTO used_answers (answer, game_id, used_at) VALUES (?, ?, ?)",
+                (answer, str(game_id), timestamp),
             )
         return self.get_game(game_id)
 

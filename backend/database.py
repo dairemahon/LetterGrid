@@ -29,7 +29,7 @@ def connect() -> sqlite3.Connection:
 
 
 def initialize_database() -> None:
-    """Create the game and ordered-guess tables if they do not exist."""
+    """Create game tables and migrate historical answers into the usage ledger."""
 
     with connect() as connection:
         connection.executescript(
@@ -55,6 +55,20 @@ def initialize_database() -> None:
 
             CREATE INDEX IF NOT EXISTS guesses_game_turn_idx
                 ON guesses(game_id, turn_number);
+
+            CREATE TABLE IF NOT EXISTS used_answers (
+                answer TEXT PRIMARY KEY,
+                game_id TEXT NOT NULL UNIQUE,
+                used_at TEXT NOT NULL
+            );
+            """
+        )
+        # Backfill existing games so an upgrade cannot repeat a previously
+        # selected answer. The primary key retains one record per answer.
+        connection.execute(
+            """
+            INSERT OR IGNORE INTO used_answers (answer, game_id, used_at)
+            SELECT answer, id, created_at FROM games ORDER BY created_at, id
             """
         )
 

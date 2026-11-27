@@ -6,16 +6,18 @@ is deterministic, offline, and independent from production target selection.
 
 from collections.abc import Iterator
 from pathlib import Path
+import sqlite3
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 
 import database
+import game_service as game_service_module
 import main
-from game_service import GameService, score_guess
+from game_service import AnswerPoolExhaustedError, GameService, score_guess
 from schemas import Feedback
-from wordlist import GUESS_WORDS
+from wordlist import ANSWER_WORDS, GUESS_WORDS
 
 
 @pytest.fixture()
@@ -95,6 +97,94 @@ def test_vendored_dictionary_provides_broad_length_specific_guess_sets() -> None
 
     assert all(len(GUESS_WORDS[length]) > 1000 for length in (5, 6, 7, 8))
     assert "audio" in GUESS_WORDS[5]
+
+
+def test_new_games_never_reuse_answers_after_service_restart(client: TestClient) -> None:
+    """The durable answer ledger prevents reuse even with a fresh service instance."""
+
+    selected_answers = iter(("crane", "apple", "flame"))
+    selector = lambda _length: next(selected_answers)
+    first_service = GameService(answer_selector=selector)
+    first_service.create_game(5)
+    first_service.create_game(5)
+
+    fresh_service = GameService(answer_selector=selector)
+    fresh_service.create_game(5)
+
+    with database.connect() as connection:
+        persisted_answers = [
+            row["answer"]
+            for row in connection.execute("SELECT answer FROM games ORDER BY created_at, id")
+        ]
+        used_answers = [
+            row["answer"]
+            for row in connection.execute("SELECT answer FROM used_answers")
+        ]
+    assert persisted_answers == ["crane", "apple", "flame"]
+    assert len(used_answers) == len(set(used_answers)) == 3
+
+
+def test_database_migration_marks_answers_from_existing_games_as_used(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Upgrading an existing database cannot make an old target available again."""
+
+    database_path = tmp_path / "legacy.db"
+    with sqlite3.connect(database_path) as connection:
+        connection.execute(
+            """
+            CREATE TABLE games (
+                id TEXT PRIMARY KEY,
+                word_length INTEGER NOT NULL,
+                answer TEXT NOT NULL,
+                status TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """
+        )
+        connection.execute(
+            "INSERT INTO games VALUES (?, ?, ?, ?, ?, ?)",
+            ("old-game", 5, "crane", "in_progress", "2025-01-01T00:00:00+00:00", "2025-01-01T00:00:00+00:00"),
+        )
+
+    monkeypatch.setattr(database, "_database_path", lambda: database_path)
+    database.initialize_database()
+    service = GameService(answer_selector=lambda _length: "crane")
+
+    with pytest.raises(AnswerPoolExhaustedError):
+        service.create_game(5)
+
+
+def test_answer_pool_size_supports_repeated_games_without_plural_targets() -> None:
+    """Each curated answer remains length-specific and non-plural, with room for replay."""
+
+    for word_length, answers in ANSWER_WORDS.items():
+        assert len(answers) >= 20
+        assert all(len(answer) == word_length and answer.isalpha() for answer in answers)
+        assert answers <= GUESS_WORDS[word_length]
+
+
+def test_exhausted_answer_pool_returns_actionable_api_error(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An exhausted finite pool is reported clearly rather than repeating an answer."""
+
+    monkeypatch.setattr(
+        game_service_module,
+        "answer_words_for",
+        lambda _length: frozenset({"crane"}),
+    )
+    monkeypatch.setattr(
+        main,
+        "game_service",
+        GameService(answer_selector=lambda _length: "crane"),
+    )
+    assert client.post("/games", json={"word_length": 5}).status_code == 201
+
+    exhausted = client.post("/games", json={"word_length": 5})
+    assert exhausted.status_code == 503
+    assert exhausted.json()["detail"]["code"] == "answer_pool_exhausted"
 
 
 def test_duplicate_scoring_obeys_answer_counts() -> None:

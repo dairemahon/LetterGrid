@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse
 from config import settings
 from database import check_database, initialize_database
 from game_service import (
+    AnswerPoolExhaustedError,
     CompletedGameError,
     GameNotFoundError,
     GameService,
@@ -100,7 +101,13 @@ def health_check():
 def create_game(request: CreateGameRequest) -> dict:
     """Create an independent game and return its answer-safe public state."""
 
-    return game_service.create_game(request.word_length)
+    try:
+        return game_service.create_game(request.word_length)
+    except AnswerPoolExhaustedError as error:
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "answer_pool_exhausted", "message": str(error)},
+        ) from error
 
 
 @app.get(

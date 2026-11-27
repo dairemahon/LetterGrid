@@ -90,7 +90,7 @@ Game state includes `max_turns`, `used_turns`, `remaining_turns`, `status`, and 
 
 Accepted guesses are loaded from `backend/data/english_words_alpha.txt`, a vendored copy of `dwyl/english-words` `words_alpha.txt`, distributed under the Unlicense. The application filters it to alphabetic ASCII entries of lengths 5–8, so the game does not need a third-party service or network access at runtime. This is a broad word list, not a claim that one file represents every English word or every dictionary convention.
 
-Possible answers use a separate small, curated list of singular words. A valid guess may be plural or otherwise absent from the answer pool. Feedback is computed in two passes: exact-position matches consume answer-letter counts first, then unmatched copies can be marked present only while counts remain. This ensures duplicate letters are never over-scored. Players are not required to reuse previously revealed letters.
+Possible answers use a separate curated list of singular words. A valid guess may be plural or otherwise absent from the answer pool. Each target is recorded in SQLite and is never reused across games or backend restarts. If all answers of a requested length have been used, creation returns `503 answer_pool_exhausted` rather than repeating one. Feedback is computed in two passes: exact-position matches consume answer-letter counts first, then unmatched copies can be marked present only while counts remain. This ensures duplicate letters are never over-scored. Players are not required to reuse previously revealed letters.
 
 ## Configuration
 
