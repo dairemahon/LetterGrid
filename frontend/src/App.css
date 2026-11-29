@@ -41,7 +41,7 @@ h2 { max-width: 390px; margin-bottom: clamp(18px, 3vh, 28px); font-family: Georg
 .wide-key { flex-grow: 1.55; max-width: 88px; font-size: clamp(.52rem, 1.1vh, .68rem); text-transform: none; }.keyboard-key:disabled { cursor: default; opacity: .72; }
 .error-message { margin: 15px 0 0; color: #ff9b88; font-size: .8rem; font-weight: 700; }.visible-error { text-align: center; }
 .outcome { display: flex; flex-direction: column; align-items: center; margin: 0 auto 28px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: clamp(14px, 3vh, 22px) 0; text-align: center; }.outcome strong { display: block; font-family: Georgia, serif; font-size: clamp(1.2rem, 2.8vh, 1.55rem); font-weight: 400; }.outcome p:not(.section-label) { margin: 8px 0 0; color: var(--muted); font-size: .82rem; }
-.site-footer { flex: 0 0 auto; margin-top: auto; padding-top: clamp(4px, .8vh, 9px); color: var(--muted); font-size: clamp(.55rem, .9vh, .7rem); text-align: center; }.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
 :focus-visible { outline: 3px solid #ff9a82; outline-offset: 3px; }
 @keyframes reveal { from { transform: scale(.94); opacity: .4; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; scroll-behavior: auto !important; } }

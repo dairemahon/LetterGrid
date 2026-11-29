@@ -154,7 +154,6 @@ function App() {
           </>
         )}
       </section>
-      <footer className="site-footer">Feedback is counted, not guessed.</footer>
     </main>
   )
 }
