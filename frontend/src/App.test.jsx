@@ -111,7 +111,8 @@ describe('Letter Grid gameplay client', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: /start a new grid/i }))
 
-    expect(await screen.findByText('CRANE', { selector: 'b' })).toBeInTheDocument()
+    expect(await screen.findByText('The answer was CRANE.', { selector: 'strong' })).toBeInTheDocument()
+    expect(screen.queryByText('The grid has another answer.')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /play another/i })).toBeInTheDocument()
   })
 

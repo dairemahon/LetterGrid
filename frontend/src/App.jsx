@@ -149,7 +149,7 @@ function App() {
             <Board game={game} activeGuess={activeGuess} />
             <p className="sr-only" aria-live="polite">{notice || error}</p>
             {error && <p className="error-message visible-error" role="alert">{error}</p>}
-            {game.status !== 'in_progress' && <div className={`outcome ${game.status}`} role="status"><p className="section-label">Grid complete</p><strong>{game.status === 'won' ? 'You found the pattern.' : 'The grid has another answer.'}</strong>{game.status === 'lost' && <p>The answer was <b>{game.answer.toUpperCase()}</b>.</p>}<button className="primary-button small-button" type="button" onClick={handleNewGame}>Play another</button></div>}
+            {game.status !== 'in_progress' && <div className={`outcome ${game.status}`} role="status"><p className="section-label">Grid complete</p><strong>{game.status === 'won' ? 'You found the pattern.' : `The answer was ${game.answer.toUpperCase()}.`}</strong><button className="primary-button small-button" type="button" onClick={handleNewGame}>Play another</button></div>}
             <Keyboard statuses={keyboardStatus} disabled={submitting || game.status !== 'in_progress'} onLetter={addLetter} onBackspace={removeLetter} onSubmit={submitActiveGuess} />
           </>
         )}
