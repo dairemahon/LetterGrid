@@ -242,6 +242,28 @@ def test_unknown_game_and_health_are_handled(client: TestClient) -> None:
     assert missing.status_code == 404
 
 
+def test_ending_game_deletes_progress_but_keeps_answer_used(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ending deletes the game and guesses, without making its answer reusable."""
+
+    game_id = client.post("/games", json={"word_length": 5}).json()["id"]
+    assert client.post(f"/games/{game_id}/guesses", json={"guess": "share"}).status_code == 200
+    response = client.post(f"/games/{game_id}/end")
+    assert response.status_code == 204
+    assert client.get(f"/games/{game_id}").status_code == 404
+    assert client.post(f"/games/{game_id}/guesses", json={"guess": "crane"}).status_code == 404
+    assert client.post(f"/games/{game_id}/end").status_code == 404
+    assert client.post(f"/games/{uuid4()}/end").status_code == 404
+    with database.connect() as connection:
+        assert connection.execute("SELECT COUNT(*) FROM guesses WHERE game_id = ?", (game_id,)).fetchone()[0] == 0
+        assert connection.execute("SELECT answer FROM used_answers WHERE game_id = ?", (game_id,)).fetchone()[0] == "crane"
+    assert client.post("/games", json={"word_length": 5}).status_code == 503
+    monkeypatch.setattr(main, "game_service", GameService(answer_selector=lambda _length: "apple"))
+    next_game = client.post("/games", json={"word_length": 5})
+    assert next_game.status_code == 201
+    with database.connect() as connection:
+        assert connection.execute("SELECT answer FROM games WHERE id = ?", (next_game.json()["id"],)).fetchone()[0] == "apple"
+
+
 def test_unexpected_error_is_logged_but_not_exposed(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     """Unexpected diagnostics may contain secrets, so responses stay generic."""
 

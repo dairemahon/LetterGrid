@@ -6,12 +6,22 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { createGame, submitGuess } from './api'
+import { createGame, endGame, getGame, submitGuess } from './api'
 import './App.css'
 
 const LENGTHS = [5, 6, 7, 8]
 const KEYBOARD_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']
 const FEEDBACK_PRIORITY = { absent: 1, present: 2, correct: 3 }
+const ACTIVE_GAMES_KEY = 'letter-grid-active-games'
+
+function readActiveGames() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(ACTIVE_GAMES_KEY) || '{}')
+    return Object.fromEntries(LENGTHS.filter((length) => typeof stored?.[length] === 'string').map((length) => [length, stored[length]]))
+  } catch {
+    return {}
+  }
+}
 
 function App() {
   const [selectedLength, setSelectedLength] = useState(5)
@@ -21,8 +31,15 @@ function App() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [activeGames, setActiveGames] = useState(readActiveGames)
   const createAbortRef = useRef(null)
   const submitAbortRef = useRef(null)
+  const draftsRef = useRef({})
+  const helpDialogRef = useRef(null)
+  const helpButtonRef = useRef(null)
+  const endDialogRef = useRef(null)
+  const endButtonRef = useRef(null)
+  const [endError, setEndError] = useState('')
 
   const keyboardStatus = useMemo(() => {
     const statuses = {}
@@ -46,7 +63,8 @@ function App() {
 
   useEffect(() => {
     function handleKeyDown(event) {
-      if (!game || submitting || game.status !== 'in_progress') return
+      if (helpDialogRef.current?.open || endDialogRef.current?.open || !game || submitting || game.status !== 'in_progress') return
+      if (event.target instanceof HTMLElement && event.target.closest('button, input, select, textarea, a, [contenteditable="true"]')) return
       if (event.key === 'Enter') {
         event.preventDefault()
         submitActiveGuess()
@@ -73,13 +91,54 @@ function App() {
     setGame(null)
     setActiveGuess('')
     try {
-      const nextGame = await createGame(selectedLength, controller.signal)
+      const savedId = activeGames[selectedLength]
+      const nextGame = savedId
+        ? await getGame(savedId, controller.signal)
+        : await createGame(selectedLength, controller.signal)
+      if (controller.signal.aborted) return
+      updateActiveGames(nextGame)
+      if (nextGame.status === 'abandoned') {
+        setError('This game has ended. Start a new grid.')
+        return
+      }
       setGame(nextGame)
-      setNotice(`${selectedLength} letters, ${selectedLength + 1} attempts. Begin when ready.`)
+      setActiveGuess(draftsRef.current[selectedLength] || '')
+      setNotice(savedId ? 'Game resumed.' : `${selectedLength} letters, ${selectedLength + 1} attempts. Begin when ready.`)
     } catch (requestError) {
-      if (requestError.name !== 'AbortError') setError(requestError.message || 'Unable to start a game.')
+      if (requestError.name !== 'AbortError' && !controller.signal.aborted) {
+        if (requestError.status === 404 && activeGames[selectedLength]) {
+          removeActiveGame(selectedLength)
+          setError('The saved game could not be found. Start a new grid.')
+        } else {
+          setError(requestError.message || 'Unable to start a game.')
+        }
+      }
     } finally {
       if (!controller.signal.aborted) setLoading(false)
+    }
+  }
+
+  function saveActiveGames(nextGames) {
+    try {
+      localStorage.setItem(ACTIVE_GAMES_KEY, JSON.stringify(nextGames))
+    } catch {
+      // Play remains available for this session if browser storage is blocked.
+    }
+    setActiveGames(nextGames)
+  }
+
+  function removeActiveGame(length) {
+    const nextGames = { ...activeGames }
+    delete nextGames[length]
+    saveActiveGames(nextGames)
+    delete draftsRef.current[length]
+  }
+
+  function updateActiveGames(nextGame) {
+    if (nextGame.status === 'in_progress') {
+      saveActiveGames({ ...activeGames, [nextGame.word_length]: nextGame.id })
+    } else {
+      removeActiveGame(nextGame.word_length)
     }
   }
 
@@ -105,8 +164,11 @@ function App() {
     setError('')
     try {
       const updatedGame = await submitGuess(game.id, activeGuess, controller.signal)
+      if (controller.signal.aborted) return
+      updateActiveGames(updatedGame)
       setGame(updatedGame)
       setActiveGuess('')
+      delete draftsRef.current[game.word_length]
       if (updatedGame.status === 'won') setNotice('Solved. Excellent pattern work.')
       else if (updatedGame.status === 'lost') setNotice(`The answer was ${updatedGame.answer.toUpperCase()}.`)
       else setNotice(`${updatedGame.remaining_turns} attempts remain.`)
@@ -118,29 +180,88 @@ function App() {
   }
 
   function handleNewGame() {
+    if (submitting) return
+    if (game?.status === 'in_progress') draftsRef.current[game.word_length] = activeGuess
     createAbortRef.current?.abort()
     submitAbortRef.current?.abort()
+    setLoading(false)
     setGame(null)
     setActiveGuess('')
     setError('')
     setNotice('Choose a length to begin a new grid.')
   }
 
+  function openHelp() {
+    helpDialogRef.current?.showModal()
+  }
+
+  async function confirmEndGame() {
+    if (!game || submitting) return
+    const controller = new AbortController()
+    submitAbortRef.current = controller
+    setSubmitting(true)
+    setEndError('')
+    try {
+      await endGame(game.id, controller.signal)
+      if (controller.signal.aborted) return
+      removeActiveGame(game.word_length)
+      endDialogRef.current?.close()
+      setGame(null)
+      setActiveGuess('')
+      setError('')
+      setNotice('Game ended.')
+    } catch (requestError) {
+      if (requestError.name !== 'AbortError' && !controller.signal.aborted) {
+        setEndError(requestError.message || 'Unable to end this game.')
+      }
+    } finally {
+      if (!controller.signal.aborted) setSubmitting(false)
+    }
+  }
+
   return (
     <main className="app-shell">
       <header className="site-header">
-        <div><p className="eyebrow">A small daily ritual</p><h1>Letter Grid</h1></div>
-        {game && <button className="text-button" type="button" onClick={handleNewGame}>New grid</button>}
+        <div className="header-title"><p className="eyebrow">A small daily ritual</p><h1><button className="title-button" type="button" onClick={handleNewGame} disabled={submitting}>Letter Grid</button></h1></div>
+        <button ref={helpButtonRef} className="help-button" type="button" aria-label="How to play" title="How to play" aria-haspopup="dialog" onClick={openHelp}>?</button>
+        {game && <button className="text-button header-new-game" type="button" onClick={handleNewGame} disabled={submitting}>New grid</button>}
+        {game?.status === 'in_progress' && <button ref={endButtonRef} className="text-button header-end-game" type="button" disabled={submitting} onClick={() => { setEndError(''); endDialogRef.current?.showModal() }}>End game</button>}
       </header>
+      <dialog ref={endDialogRef} className="help-dialog end-dialog" aria-labelledby="end-title" onClose={() => endButtonRef.current?.focus()} onCancel={(event) => { if (submitting) event.preventDefault() }}>
+        <h2 id="end-title">End this game?</h2>
+        <p>Your progress will be deleted. A new game will use a different word.</p>
+        {endError && <p className="error-message" role="alert">{endError}</p>}
+        <div className="dialog-actions">
+          <button className="text-button" type="button" autoFocus disabled={submitting} onClick={() => endDialogRef.current?.close()}>Cancel</button>
+          <button className="primary-button" type="button" disabled={submitting} onClick={confirmEndGame}>{submitting ? 'Ending...' : 'End game'}</button>
+        </div>
+      </dialog>
+      <dialog ref={helpDialogRef} className="help-dialog" aria-labelledby="help-title" onClose={() => helpButtonRef.current?.focus()}>
+        <div className="help-header">
+          <div>
+            <p className="section-label">Letter Grid</p>
+            <h2 id="help-title">How to play</h2>
+          </div>
+          <button className="help-close" type="button" aria-label="Close instructions" title="Close instructions" autoFocus onClick={() => helpDialogRef.current?.close()}>×</button>
+        </div>
+        <p>Choose a word length from 5 to 8. You have one more guess than the number of letters.</p>
+        <p>Enter a valid word using the keyboard on screen or your own keyboard, then press Enter.</p>
+        <ul className="help-legend">
+          <li><span className="help-swatch correct" aria-hidden="true">A</span><span><strong>Correct:</strong> The letter is in the right place.</span></li>
+          <li><span className="help-swatch present" aria-hidden="true">A</span><span><strong>Present:</strong> The letter is in the word, but in another place.</span></li>
+          <li><span className="help-swatch absent" aria-hidden="true">A</span><span><strong>Absent:</strong> The letter is not in the word, or all its copies have already been accounted for.</span></li>
+        </ul>
+        <p>Guess the word before your attempts run out. If you don’t, the answer is revealed.</p>
+      </dialog>
       <section className={`play-column ${game ? 'has-game' : ''}`} aria-label="Letter Grid game">
         {!game ? (
           <section className="welcome-panel" aria-labelledby="welcome-title">
             <p className="section-label">Set the grid</p>
             <h2 id="welcome-title">How many letters are you thinking?</h2>
             <div className="length-options" role="group" aria-label="Word length">
-              {LENGTHS.map((length) => <button className={`length-option ${selectedLength === length ? 'selected' : ''}`} key={length} type="button" aria-pressed={selectedLength === length} onClick={() => setSelectedLength(length)}><strong>{length}</strong><span>{length + 1} turns</span></button>)}
+              {LENGTHS.map((length) => <button className={`length-option ${selectedLength === length ? 'selected' : ''}`} key={length} type="button" aria-pressed={selectedLength === length} onClick={() => setSelectedLength(length)}><strong>{length}</strong><span>{length + 1} turns</span>{activeGames[length] && <span className="active-game-marker">Active game</span>}</button>)}
             </div>
-            <button className="primary-button" type="button" onClick={startGame} disabled={loading}>{loading ? 'Opening grid...' : 'Start a new grid'}</button>
+            <button className="primary-button" type="button" onClick={startGame} disabled={loading}>{loading ? 'Opening grid...' : activeGames[selectedLength] ? 'Resume grid' : 'Start a new grid'}</button>
             {error && <p className="error-message" role="alert">{error}</p>}
           </section>
         ) : (

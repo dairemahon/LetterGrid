@@ -82,9 +82,12 @@ A lightweight manual end-to-end smoke check:
 - `GET /health`: confirms the API can query its datastore.
 - `POST /games` with `{"word_length": 5}`: creates a game; lengths 5–8 are accepted.
 - `GET /games/{game_id}`: returns public state and ordered guess history.
+- `POST /games/{game_id}/end`: deletes an active game and its guess history; returns `204`.
 - `POST /games/{game_id}/guesses` with `{"guess": "crane"}`: validates and scores a guess.
 
 Game state includes `max_turns`, `used_turns`, `remaining_turns`, `status`, and per-letter feedback (`correct`, `present`, `absent`). Each N-letter game has N+1 turns. Active games never expose their answer; the answer is included only after a win or loss. Invalid guesses return actionable `422` errors, unknown IDs return `404`, and submissions after completion return `409`.
+
+Ending a game permanently deletes its progress. Its answer remains in the used-answer ledger so a later game receives a different word.
 
 ## Word List and Game Rules
 

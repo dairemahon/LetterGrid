@@ -20,6 +20,7 @@ class GameStatus(str, Enum):
     IN_PROGRESS = "in_progress"
     WON = "won"
     LOST = "lost"
+    ABANDONED = "abandoned"
 
 
 class Feedback(str, Enum):

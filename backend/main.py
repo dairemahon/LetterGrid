@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 from typing import AsyncIterator
 from uuid import UUID
 
-from fastapi import FastAPI, HTTPException, Path, Request
+from fastapi import FastAPI, HTTPException, Path, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -122,6 +122,22 @@ def get_game(game_id: UUID = Path(description="The game identifier")) -> dict:
         return game_service.get_game(game_id)
     except GameNotFoundError as error:
         raise HTTPException(status_code=404, detail={"code": "not_found", "message": str(error)}) from error
+
+
+@app.post(
+    "/games/{game_id}/end",
+    status_code=204,
+)
+def end_game(game_id: UUID = Path(description="The game identifier")) -> Response:
+    """Delete an active game's progress while keeping its answer unavailable."""
+
+    try:
+        game_service.end_game(game_id)
+        return Response(status_code=204)
+    except GameNotFoundError as error:
+        raise HTTPException(status_code=404, detail={"code": "not_found", "message": str(error)}) from error
+    except CompletedGameError as error:
+        raise HTTPException(status_code=409, detail={"code": "completed", "message": str(error)}) from error
 
 
 @app.post(

@@ -46,6 +46,16 @@ export function createGame(wordLength, signal) {
   })
 }
 
+/** Retrieve the authoritative state of a previously created game. */
+export function getGame(gameId, signal) {
+  return request(`/games/${encodeURIComponent(gameId)}`, { signal })
+}
+
+/** End an active game and delete its progress. */
+export function endGame(gameId, signal) {
+  return request(`/games/${encodeURIComponent(gameId)}/end`, { method: 'POST', signal })
+}
+
 /** Submit one normalized or raw guess to an existing game. */
 export function submitGuess(gameId, guess, signal) {
   return request(`/games/${gameId}/guesses`, {

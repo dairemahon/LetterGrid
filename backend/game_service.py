@@ -157,6 +157,9 @@ class GameService:
             ).fetchone()
             if game is None:
                 raise GameNotFoundError("Game was not found")
+            abandoned = connection.execute(
+                "SELECT 1 FROM abandoned_games WHERE game_id = ?", (str(game_id),)
+            ).fetchone() is not None
             guesses = connection.execute(
                 """
                 SELECT turn_number, guess, feedback, created_at
@@ -173,7 +176,7 @@ class GameService:
             "max_turns": max_turns,
             "used_turns": used_turns,
             "remaining_turns": max_turns - used_turns,
-            "status": game["status"],
+            "status": GameStatus.ABANDONED.value if abandoned else game["status"],
             "guesses": [
                 {
                     "turn_number": guess["turn_number"],
@@ -186,9 +189,26 @@ class GameService:
             "created_at": game["created_at"],
             "updated_at": game["updated_at"],
         }
-        if game["status"] != GameStatus.IN_PROGRESS.value:
+        if not abandoned and game["status"] != GameStatus.IN_PROGRESS.value:
             result["answer"] = game["answer"]
         return result
+
+    def end_game(self, game_id: UUID) -> None:
+        """Delete an active game and its guesses, retaining its used answer."""
+
+        with connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            game = connection.execute(
+                "SELECT status FROM games WHERE id = ?", (str(game_id),)
+            ).fetchone()
+            if game is None:
+                raise GameNotFoundError("Game was not found")
+            abandoned = connection.execute(
+                "SELECT 1 FROM abandoned_games WHERE game_id = ?", (str(game_id),)
+            ).fetchone()
+            if game["status"] != GameStatus.IN_PROGRESS.value or abandoned:
+                raise CompletedGameError("This game is already complete")
+            connection.execute("DELETE FROM games WHERE id = ?", (str(game_id),))
 
     def submit_guess(self, game_id: UUID, raw_guess: str) -> dict:
         """Validate, score, and atomically append one guess to a game."""
@@ -203,7 +223,10 @@ class GameService:
             ).fetchone()
             if game is None:
                 raise GameNotFoundError("Game was not found")
-            if game["status"] != GameStatus.IN_PROGRESS.value:
+            abandoned = connection.execute(
+                "SELECT 1 FROM abandoned_games WHERE game_id = ?", (str(game_id),)
+            ).fetchone()
+            if game["status"] != GameStatus.IN_PROGRESS.value or abandoned:
                 raise CompletedGameError("This game is already complete")
 
             self._validate_guess(guess, game["word_length"])
