@@ -45,7 +45,7 @@ h2 { max-width: 390px; margin-bottom: clamp(18px, 3vh, 28px); font-family: Georg
 .attempts strong { color: var(--ink); font-family: Georgia, serif; font-size: 1.35rem; font-weight: 400; }
 .status-chip { border: 1px solid var(--line); border-radius: 99px; padding: 6px 10px; color: var(--muted); font-size: .66rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .status-chip.won { border-color: #7bc59a; color: #a7e2bb; }.status-chip.lost { border-color: var(--accent); color: #ff9a82; }
-.board { display: grid; flex: 0 0 auto; gap: clamp(2px, .55vh, 6px); width: min(100%, max(266.2px, min(87.12vw, 41.14vh, 435.6px))); min-width: 0; align-self: center; margin: 0 auto; }
+.board { display: grid; flex: 0 0 auto; gap: clamp(2px, .55vh, 6px); width: min(100%, max(266.2px, min(87.12vw, 41.14vh, 435.6px))); min-width: 0; align-self: center; margin: clamp(24px, 3.6vh, 40px) auto; }
 .board-row { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: clamp(2px, .55vh, 6px); }
 .board-5 { --columns: 5; }.board-6 { --columns: 6; }.board-7 { --columns: 7; }.board-8 { --columns: 8; }
 .tile { display: grid; width: 100%; height: auto; aspect-ratio: 1 / 1; place-items: center; border: 1px solid var(--line); color: var(--ink); background: rgba(255,248,243,.045); font-family: Georgia, serif; font-size: clamp(.55rem, 3.4vh, 2rem); font-weight: 700; text-transform: uppercase; }
