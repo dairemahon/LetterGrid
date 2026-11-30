@@ -7,7 +7,7 @@
 .title-button { padding: 0; border: 0; color: inherit; background: transparent; font: inherit; cursor: pointer; }
 .title-button:disabled, .header-new-game:disabled { cursor: wait; opacity: .7; }
 .help-button, .help-close { display: grid; place-items: center; flex: 0 0 auto; width: 36px; height: 36px; border: 1px solid var(--accent); border-radius: 50%; color: var(--ink); background: transparent; cursor: pointer; font-size: 1.1rem; line-height: 1; }
-.help-button { width: 26px; height: 26px; margin-right: 8px; font-size: .85rem; }
+.help-button { justify-self: end; width: 26px; height: 26px; margin-right: 8px; font-size: .85rem; }
 .help-button:hover, .help-close:hover { color: #3b0710; background: var(--accent); }
 .help-dialog { width: min(480px, calc(100% - 32px)); max-height: min(90vh, 700px); overflow-y: auto; border: 1px solid var(--accent); border-radius: 4px; padding: 24px; color: var(--ink); background: #480711; }
 .help-dialog::backdrop { background: rgba(25, 2, 6, .75); }
@@ -27,7 +27,7 @@ h2 { max-width: 390px; margin-bottom: clamp(18px, 3vh, 28px); font-family: Georg
 .text-button { border: 0; border-bottom: 1px solid var(--accent); padding: 5px 0; color: var(--ink); background: transparent; cursor: pointer; font-size: .82rem; font-weight: 700; }
 .text-button:hover, .text-button:focus-visible { color: var(--accent); border-color: var(--accent); }
 .play-column { display: flex; flex: 1 1 auto; flex-direction: column; width: min(100%, 640px); min-height: 0; margin: clamp(8px, 2vh, 20px) auto 0; }
-.play-column.has-game { justify-content: flex-start; gap: clamp(4px, .7vh, 8px); padding-bottom: 0; }
+.play-column.has-game { justify-content: flex-start; gap: clamp(12px, 1.8vh, 20px); padding-bottom: 0; }
 .welcome-panel { border-top: 3px solid var(--accent); padding-top: clamp(16px, 3vh, 24px); }
 .length-options { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(5px, 1vw, 10px); margin-bottom: clamp(18px, 3vw, 26px); }
 .length-option { display: grid; gap: 5px; border: 1px solid var(--line); border-radius: 2px; padding: clamp(10px, 1.6vw, 15px) 8px; color: var(--ink); background: rgba(255,248,243,.045); cursor: pointer; text-align: left; }

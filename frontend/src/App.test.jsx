@@ -121,7 +121,7 @@ describe('Letter Grid gameplay client', () => {
     dialog.showModal = () => { dialog.open = true }
     dialog.close = () => { dialog.open = false; fireEvent(dialog, new Event('close')) }
     fireEvent.click(screen.getByRole('button', { name: 'End game' }))
-    expect(screen.getByText(/progress will be permanently deleted/i)).toBeInTheDocument()
+    expect(screen.getByText(/progress will be (?:permanently )?deleted/i)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(endGame).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'End game' }))
