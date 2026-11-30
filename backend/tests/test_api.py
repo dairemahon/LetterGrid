@@ -71,8 +71,44 @@ def test_valid_guess_is_persisted_and_history_is_ordered(client: TestClient) -> 
     assert body["guesses"][0]["turn_number"] == 1
     assert body["guesses"][0]["guess"] == "share"
 
+    second_response = client.post(
+        f"/games/{game_id}/guesses", json={"guess": "chair"}
+    )
+    assert second_response.status_code == 200
+    assert second_response.json()["used_turns"] == 2
+    second_guesses = second_response.json()["guesses"]
+    assert [guess["turn_number"] for guess in second_guesses] == [1, 2]
+    assert [guess["guess"] for guess in second_guesses] == ["share", "chair"]
+
     loaded = client.get(f"/games/{game_id}").json()
-    assert loaded["guesses"][0]["guess"] == "share"
+    assert [guess["guess"] for guess in loaded["guesses"]] == ["share", "chair"]
+
+
+def test_persisted_games_keep_independent_guess_histories(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A guess and its history belong only to the game that received it."""
+
+    answers = iter(("crane", "apple"))
+    monkeypatch.setattr(
+        main,
+        "game_service",
+        GameService(answer_selector=lambda _length: next(answers)),
+    )
+    first_id = client.post("/games", json={"word_length": 5}).json()["id"]
+    second_id = client.post("/games", json={"word_length": 5}).json()["id"]
+
+    guess_response = client.post(
+        f"/games/{first_id}/guesses", json={"guess": "share"}
+    )
+    assert guess_response.status_code == 200
+    first_game = client.get(f"/games/{first_id}").json()
+    second_game = client.get(f"/games/{second_id}").json()
+
+    assert [guess["guess"] for guess in first_game["guesses"]] == ["share"]
+    assert second_game["guesses"] == []
+    assert second_game["used_turns"] == 0
+    assert "answer" not in second_game
 
 
 def test_invalid_guesses_return_actionable_errors(client: TestClient) -> None:
@@ -145,7 +181,14 @@ def test_database_migration_marks_answers_from_existing_games_as_used(
         )
         connection.execute(
             "INSERT INTO games VALUES (?, ?, ?, ?, ?, ?)",
-            ("old-game", 5, "crane", "in_progress", "2025-01-01T00:00:00+00:00", "2025-01-01T00:00:00+00:00"),
+            (
+                "old-game",
+                5,
+                "crane",
+                "in_progress",
+                "2025-01-01T00:00:00+00:00",
+                "2025-01-01T00:00:00+00:00",
+            ),
         )
 
     monkeypatch.setattr(database, "_database_path", lambda: database_path)
@@ -161,7 +204,10 @@ def test_answer_pool_size_supports_repeated_games_without_plural_targets() -> No
 
     for word_length, answers in ANSWER_WORDS.items():
         assert len(answers) >= 20
-        assert all(len(answer) == word_length and answer.isalpha() for answer in answers)
+        assert all(
+            len(answer) == word_length and answer.isalpha()
+            for answer in answers
+        )
         assert answers <= GUESS_WORDS[word_length]
 
 
@@ -242,11 +288,16 @@ def test_unknown_game_and_health_are_handled(client: TestClient) -> None:
     assert missing.status_code == 404
 
 
-def test_ending_game_deletes_progress_but_keeps_answer_used(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_ending_game_deletes_progress_but_keeps_answer_used(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Ending deletes the game and guesses, without making its answer reusable."""
 
     game_id = client.post("/games", json={"word_length": 5}).json()["id"]
-    assert client.post(f"/games/{game_id}/guesses", json={"guess": "share"}).status_code == 200
+    guess_response = client.post(
+        f"/games/{game_id}/guesses", json={"guess": "share"}
+    )
+    assert guess_response.status_code == 200
     response = client.post(f"/games/{game_id}/end")
     assert response.status_code == 204
     assert client.get(f"/games/{game_id}").status_code == 404
@@ -254,17 +305,32 @@ def test_ending_game_deletes_progress_but_keeps_answer_used(client: TestClient, 
     assert client.post(f"/games/{game_id}/end").status_code == 404
     assert client.post(f"/games/{uuid4()}/end").status_code == 404
     with database.connect() as connection:
-        assert connection.execute("SELECT COUNT(*) FROM guesses WHERE game_id = ?", (game_id,)).fetchone()[0] == 0
-        assert connection.execute("SELECT answer FROM used_answers WHERE game_id = ?", (game_id,)).fetchone()[0] == "crane"
+        guess_count = connection.execute(
+            "SELECT COUNT(*) FROM guesses WHERE game_id = ?", (game_id,)
+        ).fetchone()[0]
+        used_answer = connection.execute(
+            "SELECT answer FROM used_answers WHERE game_id = ?", (game_id,)
+        ).fetchone()[0]
+    assert guess_count == 0
+    assert used_answer == "crane"
     assert client.post("/games", json={"word_length": 5}).status_code == 503
-    monkeypatch.setattr(main, "game_service", GameService(answer_selector=lambda _length: "apple"))
+    monkeypatch.setattr(
+        main,
+        "game_service",
+        GameService(answer_selector=lambda _length: "apple"),
+    )
     next_game = client.post("/games", json={"word_length": 5})
     assert next_game.status_code == 201
     with database.connect() as connection:
-        assert connection.execute("SELECT answer FROM games WHERE id = ?", (next_game.json()["id"],)).fetchone()[0] == "apple"
+        next_answer = connection.execute(
+            "SELECT answer FROM games WHERE id = ?", (next_game.json()["id"],)
+        ).fetchone()[0]
+    assert next_answer == "apple"
 
 
-def test_unexpected_error_is_logged_but_not_exposed(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_unexpected_error_is_logged_but_not_exposed(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Unexpected diagnostics may contain secrets, so responses stay generic."""
 
     def fail_with_sensitive_detail(_word_length: int) -> dict:

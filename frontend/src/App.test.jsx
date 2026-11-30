@@ -57,19 +57,35 @@ describe('Letter Grid gameplay client', () => {
     expect(createGame).toHaveBeenCalledTimes(2)
   })
 
-  it('retains the active game marker after reloading the application', async () => {
+  it('resumes the active game directly after reloading the application', async () => {
     resolveGame({ id: 'saved-game' })
     const view = render(<App />)
     fireEvent.click(screen.getByRole('button', { name: /start a new grid/i }))
     await screen.findByLabelText('5 by 6 letter board')
     view.unmount()
+    expect(localStorage.getItem('letter-grid-current-game-length')).toBe('5')
     getGame.mockResolvedValue(makeGame({ id: 'saved-game' }))
     render(<App />)
 
-    expect(screen.getByRole('button', { name: /5 6 turns active game/i })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /resume grid/i }))
-    await screen.findByLabelText('5 by 6 letter board')
     expect(getGame).toHaveBeenCalledWith('saved-game', expect.any(AbortSignal))
+    await screen.findByLabelText('5 by 6 letter board')
+    expect(screen.getByRole('button', { name: 'New grid' })).toBeInTheDocument()
+  })
+
+  it('stays on the home screen after explicitly leaving a game', async () => {
+    resolveGame({ id: 'saved-game' })
+    const view = render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: /start a new grid/i }))
+    await screen.findByLabelText('5 by 6 letter board')
+    fireEvent.click(screen.getByRole('button', { name: 'Letter Grid' }))
+    view.unmount()
+
+    getGame.mockResolvedValue(makeGame({ id: 'saved-game' }))
+    render(<App />)
+
+    expect(screen.getByRole('button', { name: /resume grid/i })).toBeInTheDocument()
+    expect(screen.queryByLabelText('5 by 6 letter board')).not.toBeInTheDocument()
+    expect(getGame).not.toHaveBeenCalled()
   })
 
   it('clears the active marker when a game is won', async () => {
@@ -89,23 +105,15 @@ describe('Letter Grid gameplay client', () => {
 
   it('preserves a saved game after network failure and clears it only when missing', async () => {
     localStorage.setItem('letter-grid-active-games', JSON.stringify({ 5: 'saved-game' }))
-    getGame.mockRejectedValueOnce(new Error('Network unavailable')).mockRejectedValueOnce(Object.assign(new Error('Not found'), { status: 404 }))
+    getGame
+      .mockRejectedValueOnce(new Error('Network unavailable'))
+      .mockRejectedValueOnce(Object.assign(new Error('Not found'), { status: 404 }))
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: /resume grid/i }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Network unavailable')
     expect(screen.getByRole('button', { name: /5 6 turns active game/i })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /resume grid/i }))
     expect(await screen.findByRole('alert')).toHaveTextContent('saved game could not be found')
-    expect(screen.queryByText('Active game')).not.toBeInTheDocument()
-    expect(createGame).not.toHaveBeenCalled()
-  })
-
-  it('clears a saved marker when the server says the game was already ended', async () => {
-    localStorage.setItem('letter-grid-active-games', JSON.stringify({ 5: 'saved-game' }))
-    getGame.mockResolvedValue(makeGame({ id: 'saved-game', status: 'abandoned' }))
-    render(<App />)
-    fireEvent.click(screen.getByRole('button', { name: /resume grid/i }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('This game has ended')
     expect(screen.queryByText('Active game')).not.toBeInTheDocument()
     expect(createGame).not.toHaveBeenCalled()
   })
@@ -162,6 +170,16 @@ describe('Letter Grid gameplay client', () => {
     expect(getComputedStyle(screen.getByLabelText('On-screen keyboard')).position).toBe('static')
     expect(getComputedStyle(screen.getAllByRole('generic', { name: 'empty' })[0]).aspectRatio).toBe('1 / 1')
     expect(game.word_length).toBe(8)
+  })
+
+  it('does not show the system busy cursor while a game is opening', async () => {
+    createGame.mockImplementation(() => new Promise(() => {}))
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: /start a new grid/i }))
+
+    const loadingButton = screen.getByRole('button', { name: 'Opening grid...' })
+    expect(loadingButton).toBeDisabled()
+    expect(getComputedStyle(loadingButton).cursor).toBe('default')
   })
 
   it('opens instructions from the header and returns focus when closed', () => {
@@ -294,6 +312,46 @@ describe('Letter Grid gameplay client', () => {
 
     expect(screen.getByRole('button', { name: /c key, correct/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /r key, present/i })).toBeInTheDocument()
+  })
+
+  it('keeps the original scored feedback styling on tiles and keyboard keys', async () => {
+    createGame.mockResolvedValue(makeGame({
+      used_turns: 1,
+      remaining_turns: 5,
+      guesses: [{ turn_number: 1, guess: 'crane', feedback: ['correct', 'present', 'absent', 'absent', 'absent'] }],
+    }))
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: /start a new grid/i }))
+
+    const correctTile = await screen.findByLabelText('c, correct')
+    const presentTile = screen.getByLabelText('r, present')
+    const absentTile = screen.getByLabelText('a, absent')
+    expect(getComputedStyle(correctTile).color).toBe('rgb(255, 250, 243)')
+    for (const tile of [correctTile, presentTile, absentTile]) {
+      expect(getComputedStyle(tile).borderStyle).not.toBe('dashed')
+      expect(getComputedStyle(tile).borderStyle).not.toBe('dotted')
+    }
+
+    const correctKey = screen.getByRole('button', { name: /c key, correct/i })
+    const presentKey = screen.getByRole('button', { name: /r key, present/i })
+    const absentKey = screen.getByRole('button', { name: /a key, absent/i })
+    for (const key of [correctKey, presentKey, absentKey]) {
+      expect(getComputedStyle(key).color).toBe('rgb(255, 250, 243)')
+      expect(getComputedStyle(key).borderColor).toBe('transparent')
+    }
+    expect(
+      getComputedStyle(screen.getByLabelText('On-screen keyboard')).paddingBottom,
+    ).toContain('30px')
+    expect(getComputedStyle(correctTile).fontSize).toContain('7cqi')
+    expect(getComputedStyle(correctKey).fontSize).toContain('.7rem')
+    expect(getComputedStyle(document.querySelector('.app-shell')).minHeight).toBe('580px')
+    expect(getComputedStyle(document.querySelector('.app-shell')).paddingBottom).toBe('0px')
+    expect(getComputedStyle(document.querySelector('.board')).minWidth).toContain('266.2px')
+    expect(getComputedStyle(document.querySelector('.board')).gap).toContain('3.56px')
+    expect(getComputedStyle(document.querySelector('.board-row')).gap).toContain('3.56px')
+    expect(
+      getComputedStyle(screen.getByLabelText('On-screen keyboard')).minWidth,
+    ).toContain('320px')
   })
 
   it('preserves the typed guess when the API rejects it', async () => {

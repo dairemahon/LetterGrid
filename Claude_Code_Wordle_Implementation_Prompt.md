@@ -39,6 +39,29 @@ Write maintainable, idiomatic comments and documentation as code is created or c
 7. In tests, give each test an intent-revealing name and add a short arrange/act/assert or scenario comment when setup or the edge case is not immediately clear. Explain the business rule or regression being protected, especially for duplicate letters, final-turn behavior, and concurrency.
 8. Keep comments current in the same change that alters behavior. Before every checkpoint handoff and final verification, review changed code for inaccurate, missing, or redundant comments; fix them before reporting completion.
 
+## Git workflow — small, verified milestone commits
+
+Use Git to leave the work in a reviewable history. During discovery, inspect `git status`, the current branch, recent commits, and repository conventions. Ask the user to confirm the target branch and that you are authorized to create local commits before modifying code. If Git is not initialized, the working tree contains unrelated changes, the target branch is unclear, or commit authority is not confirmed, stop and ask; do not initialize a repository or include another person’s work.
+
+Create commits at these logical milestones after the relevant checkpoint has been approved and its validation has passed. Do not make empty commits or a commit for every small edit.
+
+| Milestone | Commit scope | Example message |
+| --- | --- | --- |
+| Backend foundation | Persistence setup, domain models, configuration, health check, and their focused tests | `feat(api): add persisted game foundation` |
+| Game API and rules | Game endpoints, dictionary validation, Wordle scoring, state transitions, and backend tests | `feat(api): implement Wordle gameplay endpoints` |
+| Playable client | New-game flow, board, keyboard input, API integration, and visual system | `feat(ui): build responsive word game interface` |
+| Client quality | Frontend tests, accessibility/error/reliability handling, and E2E smoke coverage when used | `test(ui): cover gameplay interactions and states` |
+| Delivery readiness | Docker/health integration, README, final test adjustments, and any necessary configuration | `docs: document setup and verification` |
+
+Before every commit:
+
+1. Inspect `git status --short` and `git diff`; stage only the files that belong to the milestone. Do not use a broad stage command when it could capture unrelated work.
+2. Run `git diff --check` and the relevant automated tests/build checks. Fix failures before committing.
+3. Review the staged diff for secrets, generated files, databases, build artifacts, debug code, and stale or missing comments. Remove anything inappropriate from the commit.
+4. Use a concise conventional, imperative commit subject that identifies the user-visible or engineering outcome. Add a brief body when it records a notable design decision or exact validation performed.
+
+After every commit, report the commit hash, subject, included scope, and checks that passed in the checkpoint update. Never amend, reset, rebase, force-push, alter shared history, change Git identity, or push to a remote unless the user explicitly requests that exact operation. Do not commit known-failing work unless the user gives explicit permission and the commit message clearly labels it as incomplete.
+
 ## First, inspect and preserve the starter
 
 1. Read the existing README, source tree, package manifests, Docker configuration, and any existing tests before changing code.

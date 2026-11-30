@@ -157,9 +157,6 @@ class GameService:
             ).fetchone()
             if game is None:
                 raise GameNotFoundError("Game was not found")
-            abandoned = connection.execute(
-                "SELECT 1 FROM abandoned_games WHERE game_id = ?", (str(game_id),)
-            ).fetchone() is not None
             guesses = connection.execute(
                 """
                 SELECT turn_number, guess, feedback, created_at
@@ -176,7 +173,7 @@ class GameService:
             "max_turns": max_turns,
             "used_turns": used_turns,
             "remaining_turns": max_turns - used_turns,
-            "status": GameStatus.ABANDONED.value if abandoned else game["status"],
+            "status": game["status"],
             "guesses": [
                 {
                     "turn_number": guess["turn_number"],
@@ -189,7 +186,7 @@ class GameService:
             "created_at": game["created_at"],
             "updated_at": game["updated_at"],
         }
-        if not abandoned and game["status"] != GameStatus.IN_PROGRESS.value:
+        if game["status"] != GameStatus.IN_PROGRESS.value:
             result["answer"] = game["answer"]
         return result
 
@@ -203,10 +200,7 @@ class GameService:
             ).fetchone()
             if game is None:
                 raise GameNotFoundError("Game was not found")
-            abandoned = connection.execute(
-                "SELECT 1 FROM abandoned_games WHERE game_id = ?", (str(game_id),)
-            ).fetchone()
-            if game["status"] != GameStatus.IN_PROGRESS.value or abandoned:
+            if game["status"] != GameStatus.IN_PROGRESS.value:
                 raise CompletedGameError("This game is already complete")
             connection.execute("DELETE FROM games WHERE id = ?", (str(game_id),))
 
@@ -223,10 +217,7 @@ class GameService:
             ).fetchone()
             if game is None:
                 raise GameNotFoundError("Game was not found")
-            abandoned = connection.execute(
-                "SELECT 1 FROM abandoned_games WHERE game_id = ?", (str(game_id),)
-            ).fetchone()
-            if game["status"] != GameStatus.IN_PROGRESS.value or abandoned:
+            if game["status"] != GameStatus.IN_PROGRESS.value:
                 raise CompletedGameError("This game is already complete")
 
             self._validate_guess(guess, game["word_length"])

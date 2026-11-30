@@ -46,7 +46,6 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Letter Grid API", version="1.0.0", lifespan=lifespan)
-game_service = GameService()
 
 # Configure CORS
 app.add_middleware(
@@ -121,7 +120,10 @@ def get_game(game_id: UUID = Path(description="The game identifier")) -> dict:
     try:
         return game_service.get_game(game_id)
     except GameNotFoundError as error:
-        raise HTTPException(status_code=404, detail={"code": "not_found", "message": str(error)}) from error
+        raise HTTPException(
+            status_code=404,
+            detail={"code": "not_found", "message": str(error)},
+        ) from error
 
 
 @app.post(
@@ -135,9 +137,15 @@ def end_game(game_id: UUID = Path(description="The game identifier")) -> Respons
         game_service.end_game(game_id)
         return Response(status_code=204)
     except GameNotFoundError as error:
-        raise HTTPException(status_code=404, detail={"code": "not_found", "message": str(error)}) from error
+        raise HTTPException(
+            status_code=404,
+            detail={"code": "not_found", "message": str(error)},
+        ) from error
     except CompletedGameError as error:
-        raise HTTPException(status_code=409, detail={"code": "completed", "message": str(error)}) from error
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "completed", "message": str(error)},
+        ) from error
 
 
 @app.post(
@@ -154,8 +162,17 @@ def submit_guess(
     try:
         return game_service.submit_guess(game_id, request.guess)
     except GameNotFoundError as error:
-        raise HTTPException(status_code=404, detail={"code": "not_found", "message": str(error)}) from error
+        raise HTTPException(
+            status_code=404,
+            detail={"code": "not_found", "message": str(error)},
+        ) from error
     except CompletedGameError as error:
-        raise HTTPException(status_code=409, detail={"code": "completed", "message": str(error)}) from error
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "completed", "message": str(error)},
+        ) from error
     except InvalidGuessError as error:
-        raise HTTPException(status_code=422, detail={"code": error.code, "message": str(error)}) from error
+        raise HTTPException(
+            status_code=422,
+            detail={"code": error.code, "message": str(error)},
+        ) from error

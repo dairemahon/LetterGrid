@@ -62,10 +62,6 @@ def initialize_database() -> None:
                 used_at TEXT NOT NULL
             );
 
-            CREATE TABLE IF NOT EXISTS abandoned_games (
-                game_id TEXT PRIMARY KEY REFERENCES games(id) ON DELETE CASCADE,
-                ended_at TEXT NOT NULL
-            );
             """
         )
         # Backfill existing games so an upgrade cannot repeat a previously

@@ -53,7 +53,10 @@ export function getGame(gameId, signal) {
 
 /** End an active game and delete its progress. */
 export function endGame(gameId, signal) {
-  return request(`/games/${encodeURIComponent(gameId)}/end`, { method: 'POST', signal })
+  return request(`/games/${encodeURIComponent(gameId)}/end`, {
+    method: 'POST',
+    signal,
+  })
 }
 
 /** Submit one normalized or raw guess to an existing game. */

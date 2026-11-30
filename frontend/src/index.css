@@ -11,8 +11,8 @@
   --line: rgba(255, 112, 78, .38);
   --accent: #ff704e;
   --correct: #a7e2bb;
-  --present: #480711;
-  --absent: #d7d9dc;
+  --present: #ebe1c0;
+  --absent: #ffffffb3;
 }
 
 * { box-sizing: border-box; }

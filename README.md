@@ -58,7 +58,7 @@ Backend tests use isolated temporary SQLite databases:
 
 ```bash
 cd backend
-pytest
+python3 -m pytest
 ```
 
 Frontend tests, lint, and production build:
