@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import './index.css'
 import { createGame, endGame, getGame, submitGuess } from './api'
 
 vi.mock('./api', () => ({
@@ -326,7 +327,10 @@ describe('Letter Grid gameplay client', () => {
     const correctTile = await screen.findByLabelText('c, correct')
     const presentTile = screen.getByLabelText('r, present')
     const absentTile = screen.getByLabelText('a, absent')
-    expect(getComputedStyle(correctTile).color).toBe('rgb(255, 250, 243)')
+    expect(getComputedStyle(correctTile).color).toBe('rgb(72, 7, 17)')
+    expect(getComputedStyle(document.documentElement).getPropertyValue('--correct').trim()).toBe('#42c878')
+    expect(getComputedStyle(document.documentElement).getPropertyValue('--present').trim()).toBe('#f0bf3f')
+    expect(getComputedStyle(document.documentElement).getPropertyValue('--absent').trim()).toBe('#d68f99')
     for (const tile of [correctTile, presentTile, absentTile]) {
       expect(getComputedStyle(tile).borderStyle).not.toBe('dashed')
       expect(getComputedStyle(tile).borderStyle).not.toBe('dotted')
@@ -336,7 +340,7 @@ describe('Letter Grid gameplay client', () => {
     const presentKey = screen.getByRole('button', { name: /r key, present/i })
     const absentKey = screen.getByRole('button', { name: /a key, absent/i })
     for (const key of [correctKey, presentKey, absentKey]) {
-      expect(getComputedStyle(key).color).toBe('rgb(255, 250, 243)')
+      expect(getComputedStyle(key).color).toBe('rgb(72, 7, 17)')
       expect(getComputedStyle(key).borderColor).toBe('transparent')
     }
     expect(

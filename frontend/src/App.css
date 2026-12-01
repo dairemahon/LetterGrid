@@ -399,7 +399,7 @@ h2 {
 .tile.present,
 .tile.absent {
   border-color: transparent;
-  color: #fffaf3;
+  color: #480711;
   animation: reveal .25s ease both;
 }
 
@@ -460,7 +460,7 @@ h2 {
 .keyboard-key.present,
 .keyboard-key.absent {
   border-color: transparent;
-  color: #fffaf3;
+  color: #480711;
 }
 
 .keyboard-key.correct {
@@ -468,7 +468,6 @@ h2 {
 }
 
 .keyboard-key.present {
-  color: #fffaf3;
   background: var(--present);
 }
 

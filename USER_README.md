@@ -13,8 +13,8 @@ Letter Grid is a Wordle-style game that runs locally in your browser. The backen
 1. Clone the repository and enter its folder:
 
    ```bash
-   git clone <repository-url>
-   cd wordle-starter
+   git clone <repository-url> letter-grid
+   cd letter-grid
    ```
 
    Replace `<repository-url>` with the clone URL shown on the repository page.
@@ -30,12 +30,12 @@ Letter Grid is a Wordle-style game that runs locally in your browser. The backen
 3. Open a second terminal, move into the frontend folder, and start the web app:
 
    ```bash
-   cd wordle-starter/frontend
+   cd letter-grid/frontend
    npm install
    npm run dev
    ```
 
-   If you are already in the repository folder, use `cd frontend` instead of `cd wordle-starter/frontend`.
+   If you are already in the repository folder, use `cd frontend` instead of `cd letter-grid/frontend`.
 
 4. Open the local address printed by Vite. By default, it is `http://localhost:5173`.
 

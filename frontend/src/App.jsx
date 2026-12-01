@@ -314,7 +314,6 @@ function App() {
     <main className="app-shell">
       <header className="site-header">
         <div className="header-title">
-          <p className="eyebrow">A small daily ritual</p>
           <h1>
             <button
               className="title-button"
